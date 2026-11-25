@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const url = require('url');
@@ -94,6 +94,8 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
+    // Default (blue) icon; the page swaps in the one for the chosen theme once it loads
+    icon: path.join(__dirname, 'icon.png'),
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false,
@@ -159,6 +161,13 @@ function sortedBookmarks(bookmarks) {
     .sort((a, b) => b.lastOpened - a.lastOpened)
     .map(b => ({ ...b, missing: !fs.existsSync(b.filePath) }));
 }
+
+// The page sends the icon drawn in the current theme's colours (a PNG data URL)
+ipcMain.on('set-window-icon', (event, dataUrl) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const icon = nativeImage.createFromDataURL(dataUrl);
+  if (win && !icon.isEmpty()) win.setIcon(icon);
+});
 
 ipcMain.handle('bookmarks-get', () => {
   return sortedBookmarks(readBookmarks());

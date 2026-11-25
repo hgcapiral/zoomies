@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { detectPage, warmUpDetection } from './bubbles.js';
 import { THEMES, DEFAULT_THEME, applyTheme } from './themes.js';
+import Logo from './Logo.jsx';
+import { appIconDataUrl } from './appIcon.js';
 const { ipcRenderer } = window.require ? window.require('electron') : {};
 
 const SIDEBAR_WIDTH = 560; // px
@@ -153,7 +155,13 @@ export default function App() {
 
   // Manga: read right-to-left (panels and bubbles), optionally with ← as "forward"
   const [theme, setTheme] = useStoredSetting('theme', DEFAULT_THEME);
-  useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => {
+    applyTheme(theme);
+    // The window and taskbar icon follows the theme too
+    appIconDataUrl(THEMES[theme] ?? THEMES[DEFAULT_THEME])
+      .then(url => ipcRenderer?.send('set-window-icon', url))
+      .catch(() => { /* keep the current icon */ });
+  }, [theme]);
 
   const [mangaMode, setMangaMode] = useStoredSetting('mangaMode', false);
   const [swapArrows, setSwapArrows] = useStoredSetting('mangaSwapArrows', true);
@@ -473,7 +481,7 @@ export default function App() {
 
             {/* Header: title, current comic, open button */}
             <div className="p-5 pb-4 border-b border-gray-800 shrink-0">
-              <h1 className="text-lg font-bold text-accent-400 tracking-tight">Zoomies</h1>
+              <h1><Logo className="block mx-auto w-[280px] h-auto" /></h1>
               {currentFile && pages.length > 0 ? (
                 <div className="mt-2 mb-4">
                   <p className="text-sm text-gray-200 truncate" title={currentFile}>
