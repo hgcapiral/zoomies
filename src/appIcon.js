@@ -1,62 +1,133 @@
-// The window and taskbar icon: a square take on the logo, small enough to read at 24-32 px.
-// A magnifying glass enlarges a "Z" in front of a jagged yell balloon.
-// It's built as an SVG string with the theme's colours written in (not CSS variables), because
-// it's drawn onto a canvas and sent to the main process as a PNG.
+// The window and taskbar icon: a square take on the logo. A magnifying glass enlarges a "Z"
+// in front of a yell balloon. At taskbar size, few big shapes and smooth gradients look clean,
+// so unlike the logo it has no heavy outlines or halftone dots.
+//
+// Each size is drawn on its own and packed into an .ico file, so Windows picks the size it
+// needs instead of shrinking one big picture (which came out blurry).
+// The SVG has the theme's colours written in (not CSS variables) because it's drawn onto a canvas.
 
-// Balloon outline: 13 spikes around an ellipse centred on (126, 122), generated once and baked in
-const BURST = 'M239.6 143.9Q201.7 156.2 213.9 194.8Q173.4 186.9 163.0 226.2Q141.3 201.8 128.5 231.9Q103.2 198.4 65.4 214.5Q63.8 179.3 24.4 182.6Q41.6 147.4 8.6 130.2Q43.2 106.0 27.9 72.8Q60.8 74.2 53.0 40.8Q87.9 48.9 104.7 16.0Q131.7 40.1 160.4 22.5Q171.0 55.5 208.9 44.4Q200.3 80.1 239.7 85.5Q211.5 117.2 239.6 143.9Z';
-// Colour fill: a shrunk, off-centre copy of the outline, so the black rim varies like ink
-const INNER = 'translate(120 118) scale(0.9 0.89) translate(-120 -118)';
+const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 256];
 
-const LX = 112, LY = 108, R = 58; // lens
-const FONT_SIZE = 104;
-const HANDLE_START = R + 9;
-const HX = LX + Math.SQRT1_2 * HANDLE_START, HY = LY + Math.SQRT1_2 * HANDLE_START; // at 45°
-const RIM = R + 4;
-const at = (r, x, y) => `${LX + r * x} ${LY + r * y}`;
+// Balloon outline: 8 spikes around (128, 126), generated once and baked in
+const BURST = 'M245.6 102.9Q212.3 142.1 227.6 192.1Q175.6 194.3 151.3 240.1Q112.7 206.7 63.5 228.1Q56.7 171.8 9.0 146.1Q44.1 108.1 29.0 57.9Q79.8 58.1 100.9 12.8Q143.1 45.3 195.2 26.1Q199.3 80.2 245.6 102.9Z';
 
-// theme: a THEMES entry from themes.js (shades as "R G B")
-export function appIconSvg(theme) {
+const LX = 110, LY = 108, R = 64; // lens
+const FONT_SIZE = 120;
+
+// theme: a THEMES entry from themes.js (shades as "R G B"); size: the pixel size it's drawn at;
+// shownAt: the size it will be seen at, which sets line widths and how much detail to keep
+export function appIconSvg(theme, size = 256, shownAt = size) {
   const c = shade => `rgb(${theme[shade]})`;
-  const z = (fill, strokeWidth, offset) =>
-    `<text x="${LX + offset}" y="${LY + FONT_SIZE * 0.36 + offset}" text-anchor="middle" fill="${fill}" stroke="#000" stroke-width="${strokeWidth}" stroke-linejoin="round" paint-order="stroke" font-family="'Segoe UI Black','Segoe UI',sans-serif" font-style="italic" font-weight="900" font-size="${FONT_SIZE}">Z</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  const px = 256 / shownAt; // one pixel on screen, in SVG units
+  const rim = Math.max(14, 2.3 * px), rimLine = Math.max(4, 0.7 * px);
+  const rimR = R + rim / 2;
+
+  // Handle at 45°, from under the rim to just inside the bottom-right corner
+  const handleW = Math.max(30, 4.2 * px);
+  const handleStart = rimR - 4;
+  const handleLen = (250 - LX - handleW / 2) / Math.SQRT1_2 + handleW / 2 - handleStart;
+  const hx = LX + Math.SQRT1_2 * handleStart, hy = LY + Math.SQRT1_2 * handleStart;
+
+  // Glint on the glass, only where there's room for it
+  const glint = shownAt >= 48
+    ? `<path d="M${LX - R * 0.68} ${LY - R * 0.1} A${R * 0.7} ${R * 0.7} 0 0 1 ${LX - R * 0.1} ${LY - R * 0.68}" fill="none" stroke="#fff" stroke-width="${Math.max(6, 1.1 * px)}" stroke-linecap="round" opacity="0.6"/>`
+    : '';
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="${size}" height="${size}">
   <defs>
-    <pattern id="dots" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="5.5" cy="5.5" r="2.4" fill="${c(600)}"/></pattern>
-    <pattern id="big-dots" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="9" cy="9" r="3.9" fill="${c(600)}"/></pattern>
+    <linearGradient id="balloon" x1="0.15" y1="0.1" x2="0.85" y2="0.95"><stop offset="0" stop-color="${c(300)}"/><stop offset="0.5" stop-color="${c(400)}"/><stop offset="1" stop-color="${c(600)}"/></linearGradient>
+    <radialGradient id="glass" cx="0.38" cy="0.32" r="0.8"><stop offset="0" stop-color="${c(400)}"/><stop offset="1" stop-color="${c(600)}"/></radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9dde3"/></linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5563"/><stop offset="1" stop-color="#1f2937"/></linearGradient>
     <clipPath id="lens"><circle cx="${LX}" cy="${LY}" r="${R}"/></clipPath>
-    <radialGradient id="glass" cx="0.5" cy="0.5" r="0.5"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.28"/></radialGradient>
   </defs>
-  <path d="${BURST}" fill="#000"/>
-  <path d="${BURST}" transform="${INNER}" fill="${c(400)}"/>
-  <path d="${BURST}" transform="${INNER}" fill="url(#dots)" opacity="0.7"/>
-  <g transform="translate(${HX} ${HY}) rotate(45)">
-    <rect x="-4" y="-12" width="26" height="24" rx="4" fill="#9ca3af" stroke="#000" stroke-width="7"/>
-    <rect x="20" y="-17" width="74" height="34" rx="17" fill="${c(600)}" stroke="#000" stroke-width="8"/>
-    <rect x="30" y="-9" width="52" height="7" rx="3.5" fill="#fff" opacity="0.45"/>
+  <path d="${BURST}" fill="url(#balloon)"/>
+  <g transform="translate(${hx} ${hy}) rotate(45)">
+    <rect x="0" y="${-handleW / 2}" width="${handleLen}" height="${handleW}" rx="${handleW / 2}" fill="url(#handle)"/>
   </g>
-  <circle cx="${LX + 4}" cy="${LY + 5}" r="${R + 11}" fill="#000" opacity="0.3"/>
   <g clip-path="url(#lens)">
-    <rect width="256" height="256" fill="${c(400)}"/>
-    <rect width="256" height="256" fill="url(#big-dots)" opacity="0.7"/>
-    ${z('#000', 16, 6)}
-    ${z('#fff', 11, 0)}
     <circle cx="${LX}" cy="${LY}" r="${R}" fill="url(#glass)"/>
-    <path d="M${at(R, -0.66, -0.14)} A${R * 0.68} ${R * 0.68} 0 0 1 ${at(R, -0.1, -0.68)}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+    <text x="${LX + 2}" y="${LY + FONT_SIZE * 0.355}" text-anchor="middle" fill="rgb(${theme.on})" font-family="'Segoe UI Black','Segoe UI',sans-serif" font-style="italic" font-weight="900" font-size="${FONT_SIZE}">Z</text>
+    ${glint}
   </g>
-  <circle cx="${LX}" cy="${LY}" r="${RIM}" fill="none" stroke="#000" stroke-width="18"/>
-  <circle cx="${LX}" cy="${LY}" r="${RIM}" fill="none" stroke="#d1d5db" stroke-width="8"/>
-  <path d="M${at(RIM, -0.72, -0.69)} A${RIM} ${RIM} 0 0 1 ${at(RIM, 0.22, -0.975)}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="${LX}" cy="${LY}" r="${rimR}" fill="none" stroke="${c(950)}" stroke-width="${rim + rimLine * 2}"/>
+  <circle cx="${LX}" cy="${LY}" r="${rimR}" fill="none" stroke="url(#rim)" stroke-width="${rim}"/>
 </svg>`;
 }
 
-// The icon as a PNG data URL, for BrowserWindow.setIcon
-export async function appIconDataUrl(theme, size = 256) {
+// The taskbar always takes the window's large icon (32 px at 100% display scaling, 40 at 125%,
+// 48 at 150%, 64 at 200%) and shrinks it to three quarters (24, 30, 36, 48 px). So those sizes
+// are drawn with the line widths and detail of the size they end up at, to stay crisp.
+const shownAt = size => (size >= 32 && size <= 64 ? size * 0.75 : size);
+
+async function drawIcon(theme, size) {
   const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(appIconSvg(theme));
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(appIconSvg(theme, size, shownAt(size)));
   await img.decode();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  canvas.getContext('2d').drawImage(img, 0, 0, size, size);
-  return canvas.toDataURL('image/png');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, size, size);
+  return canvas;
+}
+
+// The icon as .ico file bytes, for BrowserWindow.setIcon
+export async function appIconIco(theme) {
+  const images = [];
+  for (const size of ICO_SIZES) {
+    const canvas = await drawIcon(theme, size);
+    if (size >= 256) {
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      images.push({ size, data: new Uint8Array(await blob.arrayBuffer()) });
+    } else {
+      images.push({ size, data: icoBitmap(size, canvas.getContext('2d').getImageData(0, 0, size, size).data) });
+    }
+  }
+  return buildIco(images);
+}
+
+// A 32-bit icon bitmap: header, BGRA rows bottom-up, then an empty AND mask (alpha does the work)
+function icoBitmap(size, rgba) {
+  const maskRow = Math.ceil(size / 32) * 4;
+  const out = new Uint8Array(40 + size * size * 4 + maskRow * size);
+  const v = new DataView(out.buffer);
+  v.setUint32(0, 40, true);
+  v.setInt32(4, size, true);
+  v.setInt32(8, size * 2, true); // colour rows + mask rows
+  v.setUint16(12, 1, true);
+  v.setUint16(14, 32, true);
+  v.setUint32(20, size * size * 4 + maskRow * size, true);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const s = (y * size + x) * 4, d = 40 + ((size - 1 - y) * size + x) * 4;
+      out[d] = rgba[s + 2];
+      out[d + 1] = rgba[s + 1];
+      out[d + 2] = rgba[s];
+      out[d + 3] = rgba[s + 3];
+    }
+  }
+  return out;
+}
+
+function buildIco(images) {
+  const headerSize = 6 + 16 * images.length;
+  const total = headerSize + images.reduce((n, im) => n + im.data.length, 0);
+  const out = new Uint8Array(total);
+  const v = new DataView(out.buffer);
+  v.setUint16(2, 1, true); // type: icon
+  v.setUint16(4, images.length, true);
+  let offset = headerSize;
+  images.forEach(({ size, data }, i) => {
+    const e = 6 + 16 * i;
+    out[e] = size % 256; // 0 means 256
+    out[e + 1] = size % 256;
+    v.setUint16(e + 4, 1, true); // colour planes
+    v.setUint16(e + 6, 32, true); // bits per pixel
+    v.setUint32(e + 8, data.length, true);
+    v.setUint32(e + 12, offset, true);
+    out.set(data, offset);
+    offset += data.length;
+  });
+  return out;
 }

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, nativeImage } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const url = require('url');
@@ -94,8 +94,8 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
-    // Default (blue) icon; the page swaps in the one for the chosen theme once it loads
-    icon: path.join(__dirname, 'icon.png'),
+    // The icon in the last theme used (saved by the page), or the default blue one
+    icon: fs.existsSync(WINDOW_ICON_FILE) ? WINDOW_ICON_FILE : path.join(__dirname, 'icon.ico'),
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false,
@@ -162,11 +162,19 @@ function sortedBookmarks(bookmarks) {
     .map(b => ({ ...b, missing: !fs.existsSync(b.filePath) }));
 }
 
-// The page sends the icon drawn in the current theme's colours (a PNG data URL)
-ipcMain.on('set-window-icon', (event, dataUrl) => {
+// The page sends the icon in the current theme's colours as .ico bytes, with one image per
+// size. Windows only picks the right size from an .ico file on disk; from an image in memory
+// it shrinks one picture, which looks blurry in the taskbar.
+const WINDOW_ICON_FILE = path.join(USER_DATA, 'window-icon.ico');
+ipcMain.on('window-icon', (event, ico) => {
   const win = BrowserWindow.fromWebContents(event.sender);
-  const icon = nativeImage.createFromDataURL(dataUrl);
-  if (win && !icon.isEmpty()) win.setIcon(icon);
+  if (!win || !(ico instanceof Uint8Array) || ico.length < 6) return;
+  try {
+    fs.writeFileSync(WINDOW_ICON_FILE, ico);
+    win.setIcon(WINDOW_ICON_FILE);
+  } catch (err) {
+    console.error('Could not set the window icon:', err);
+  }
 });
 
 ipcMain.handle('bookmarks-get', () => {

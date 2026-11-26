@@ -14,8 +14,10 @@ const TILT = -6; // degrees, the whole logo
 const FONT_SIZE = 48;
 const BASELINE = CY + FONT_SIZE * 0.36; // centres the capitals on CY
 
-// The lens is the second O; the letters either side keep GAP clear of its centre
-const LENS_X = CX - 48, LENS_Y = CY, LENS_R = 34, GAP = 41;
+// The lens is the second O; the letters either side keep GAP clear of its centre.
+// LENS_X puts the middle of the word (ink of "ZO" to "MIES!", measured in Segoe UI Black
+// Italic) on the middle of the balloon's coloured area, x ≈ 230.
+const LENS_X = CX - 34, LENS_Y = CY, LENS_R = 34, GAP = 41;
 const ZOOM = 1.5;
 const HANDLE_ANGLE = 42; // degrees, down and to the right
 const HANDLE_START = LENS_R + 5;

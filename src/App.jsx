@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { detectPage, warmUpDetection } from './bubbles.js';
 import { THEMES, DEFAULT_THEME, applyTheme } from './themes.js';
 import Logo from './Logo.jsx';
-import { appIconDataUrl } from './appIcon.js';
+import { appIconIco } from './appIcon.js';
 const { ipcRenderer } = window.require ? window.require('electron') : {};
 
 const SIDEBAR_WIDTH = 560; // px
@@ -158,8 +158,8 @@ export default function App() {
   useEffect(() => {
     applyTheme(theme);
     // The window and taskbar icon follows the theme too
-    appIconDataUrl(THEMES[theme] ?? THEMES[DEFAULT_THEME])
-      .then(url => ipcRenderer?.send('set-window-icon', url))
+    appIconIco(THEMES[theme] ?? THEMES[DEFAULT_THEME])
+      .then(ico => ipcRenderer?.send('window-icon', ico))
       .catch(() => { /* keep the current icon */ });
   }, [theme]);
 

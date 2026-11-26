@@ -1,28 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <defs>
-    <pattern id="dots" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="5.5" cy="5.5" r="2.4" fill="rgb(2 132 199)"/></pattern>
-    <pattern id="big-dots" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="9" cy="9" r="3.9" fill="rgb(2 132 199)"/></pattern>
-    <clipPath id="lens"><circle cx="112" cy="108" r="58"/></clipPath>
-    <radialGradient id="glass" cx="0.5" cy="0.5" r="0.5"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.28"/></radialGradient>
+    <linearGradient id="balloon" x1="0.15" y1="0.1" x2="0.85" y2="0.95"><stop offset="0" stop-color="rgb(125 211 252)"/><stop offset="0.5" stop-color="rgb(56 189 248)"/><stop offset="1" stop-color="rgb(2 132 199)"/></linearGradient>
+    <radialGradient id="glass" cx="0.38" cy="0.32" r="0.8"><stop offset="0" stop-color="rgb(56 189 248)"/><stop offset="1" stop-color="rgb(2 132 199)"/></radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9dde3"/></linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5563"/><stop offset="1" stop-color="#1f2937"/></linearGradient>
+    <clipPath id="lens"><circle cx="110" cy="108" r="64"/></clipPath>
   </defs>
-  <path d="M239.6 143.9Q201.7 156.2 213.9 194.8Q173.4 186.9 163.0 226.2Q141.3 201.8 128.5 231.9Q103.2 198.4 65.4 214.5Q63.8 179.3 24.4 182.6Q41.6 147.4 8.6 130.2Q43.2 106.0 27.9 72.8Q60.8 74.2 53.0 40.8Q87.9 48.9 104.7 16.0Q131.7 40.1 160.4 22.5Q171.0 55.5 208.9 44.4Q200.3 80.1 239.7 85.5Q211.5 117.2 239.6 143.9Z" fill="#000"/>
-  <path d="M239.6 143.9Q201.7 156.2 213.9 194.8Q173.4 186.9 163.0 226.2Q141.3 201.8 128.5 231.9Q103.2 198.4 65.4 214.5Q63.8 179.3 24.4 182.6Q41.6 147.4 8.6 130.2Q43.2 106.0 27.9 72.8Q60.8 74.2 53.0 40.8Q87.9 48.9 104.7 16.0Q131.7 40.1 160.4 22.5Q171.0 55.5 208.9 44.4Q200.3 80.1 239.7 85.5Q211.5 117.2 239.6 143.9Z" transform="translate(120 118) scale(0.9 0.89) translate(-120 -118)" fill="rgb(56 189 248)"/>
-  <path d="M239.6 143.9Q201.7 156.2 213.9 194.8Q173.4 186.9 163.0 226.2Q141.3 201.8 128.5 231.9Q103.2 198.4 65.4 214.5Q63.8 179.3 24.4 182.6Q41.6 147.4 8.6 130.2Q43.2 106.0 27.9 72.8Q60.8 74.2 53.0 40.8Q87.9 48.9 104.7 16.0Q131.7 40.1 160.4 22.5Q171.0 55.5 208.9 44.4Q200.3 80.1 239.7 85.5Q211.5 117.2 239.6 143.9Z" transform="translate(120 118) scale(0.9 0.89) translate(-120 -118)" fill="url(#dots)" opacity="0.7"/>
-  <g transform="translate(159.3761543394987 155.3761543394987) rotate(45)">
-    <rect x="-4" y="-12" width="26" height="24" rx="4" fill="#9ca3af" stroke="#000" stroke-width="7"/>
-    <rect x="20" y="-17" width="74" height="34" rx="17" fill="rgb(2 132 199)" stroke="#000" stroke-width="8"/>
-    <rect x="30" y="-9" width="52" height="7" rx="3.5" fill="#fff" opacity="0.45"/>
+  <path d="M245.6 102.9Q212.3 142.1 227.6 192.1Q175.6 194.3 151.3 240.1Q112.7 206.7 63.5 228.1Q56.7 171.8 9.0 146.1Q44.1 108.1 29.0 57.9Q79.8 58.1 100.9 12.8Q143.1 45.3 195.2 26.1Q199.3 80.2 245.6 102.9Z" fill="url(#balloon)"/>
+  <g transform="translate(157.3761543394987 155.3761543394987) rotate(45)">
+    <rect x="0" y="-15" width="124.77669529663686" height="30" rx="15" fill="url(#handle)"/>
   </g>
-  <circle cx="116" cy="113" r="69" fill="#000" opacity="0.3"/>
   <g clip-path="url(#lens)">
-    <rect width="256" height="256" fill="rgb(56 189 248)"/>
-    <rect width="256" height="256" fill="url(#big-dots)" opacity="0.7"/>
-    <text x="118" y="151.44" text-anchor="middle" fill="#000" stroke="#000" stroke-width="16" stroke-linejoin="round" paint-order="stroke" font-family="'Segoe UI Black','Segoe UI',sans-serif" font-style="italic" font-weight="900" font-size="104">Z</text>
-    <text x="112" y="145.44" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="11" stroke-linejoin="round" paint-order="stroke" font-family="'Segoe UI Black','Segoe UI',sans-serif" font-style="italic" font-weight="900" font-size="104">Z</text>
-    <circle cx="112" cy="108" r="58" fill="url(#glass)"/>
-    <path d="M73.72 99.88 A39.440000000000005 39.440000000000005 0 0 1 106.2 68.56" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="110" cy="108" r="64" fill="url(#glass)"/>
+    <text x="112" y="150.6" text-anchor="middle" fill="rgb(255 255 255)" font-family="'Segoe UI Black','Segoe UI',sans-serif" font-style="italic" font-weight="900" font-size="120">Z</text>
+    <path d="M66.47999999999999 101.6 A44.8 44.8 0 0 1 103.6 64.47999999999999" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
   </g>
-  <circle cx="112" cy="108" r="62" fill="none" stroke="#000" stroke-width="18"/>
-  <circle cx="112" cy="108" r="62" fill="none" stroke="#d1d5db" stroke-width="8"/>
-  <path d="M67.36 65.22 A62 62 0 0 1 125.64 47.550000000000004" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="110" cy="108" r="71" fill="none" stroke="rgb(8 47 73)" stroke-width="22"/>
+  <circle cx="110" cy="108" r="71" fill="none" stroke="url(#rim)" stroke-width="14"/>
 </svg>
