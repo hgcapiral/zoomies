@@ -10,6 +10,8 @@ magnifying lens, one panel at a time, or one speech bubble at a time.
   the page.
 - **Bubble View** (B): pops out each speech bubble or caption, cut to its shape, in reading order.
 - ←/→ or clicking the left or right half steps through panels or bubbles, then turns the page.
+  ↑/↓ (or Page Up/Page Down, or Shift+←/→) skips straight to the previous or next page, for
+  covers, credits and ads where every logo and credit box would be a stop.
   Press P or B again, or Esc, to go back to the lens.
 - **Manga mode** reads right to left, with an option for ← to go forward. The **Panel detector**
   setting picks the comic rules or the trained manga model, separately from the reading direction.

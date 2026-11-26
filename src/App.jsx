@@ -328,12 +328,14 @@ export default function App() {
     : activePanel !== null ? popOutZoom(viewerSize, pageSize, layout, withBubbles(pagePanels[activePanel], pageBubbles), panelZoomLevel)
     : null;
 
-  const turnPage = (delta) => {
+  // Stepping back past a page's first panel/bubble lands on the previous page's last one;
+  // jumping (atStart) lands on the start of the page either way
+  const turnPage = (delta, { atStart = false } = {}) => {
     const next = currentIndex + delta;
     if (next < 0 || next >= pages.length) return;
     setHoverBubble(-1);
     setCurrentIndex(next);
-    if (delta > 0) setStep(fullPageFirst ? null : 0);
+    if (delta > 0 || atStart) setStep(fullPageFirst ? null : 0);
     else setStep(fullPageAfter ? 'after' : 'last');
   };
 
@@ -385,11 +387,19 @@ export default function App() {
     const handleKeyDown = (e) => {
       if (pages.length === 0) return;
       if (['INPUT', 'SELECT'].includes(e.target.tagName)) return; // let sliders/dropdowns keep their keys
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.shiftKey) {
+        // Shift+←/→: turn the page straight away, skipping the rest of its panels/bubbles
+        e.preventDefault();
+        turnPage((e.key === 'ArrowLeft') === leftIsForward ? 1 : -1, { atStart: true });
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         const forward = (e.key === 'ArrowLeft') === leftIsForward;
         if (forward) goNext();
         else goPrev();
+      } else if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+        // ↓ / Page Down: next page, ↑ / Page Up: previous page, in any view mode
+        e.preventDefault();
+        turnPage(e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : -1, { atStart: true });
       } else if (e.key === 'b' || e.key === 'B') {
         toggleViewMode('bubble');
       } else if (e.key === 'p' || e.key === 'P') {
@@ -493,6 +503,7 @@ export default function App() {
                   </p>
                   <p className="text-xs text-gray-600 mt-0.5">
                     Click sides or <kbd className="bg-gray-800 px-1 rounded text-gray-300">←</kbd> <kbd className="bg-gray-800 px-1 rounded text-gray-300">→</kbd> to {viewMode !== 'lens' ? `step through ${noun}s` : 'turn pages'}{leftIsForward && ' (← is forward)'}
+                    {viewMode !== 'lens' && <>, <kbd className="bg-gray-800 px-1 rounded text-gray-300">↑</kbd> <kbd className="bg-gray-800 px-1 rounded text-gray-300">↓</kbd> to skip to the previous or next page</>}
                   </p>
                   {/* Background detection of every page, so Panel/Bubble View page turns are instant */}
                   <div
