@@ -307,9 +307,9 @@ export default function App() {
       }
     } catch (error) {
       console.error("Error loading comic:", error);
-      alert(fromBookmark
+      alert(error.userMessage ?? (fromBookmark
         ? "Could not open this comic. The file may have been moved or deleted."
-        : "Could not open this comic. The file may be damaged or not a comic archive.");
+        : "Could not open this comic. The file may be damaged or not a comic archive."));
       if (fromBookmark) platform.getBookmarks().then(setBookmarks);
     } finally {
       setIsLoading(false);

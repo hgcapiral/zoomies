@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import com.github.junrar.exception.RarException;
 import java.io.ByteArrayInputStream;
 import java.io.EOFException;
 import java.io.File;
@@ -23,6 +24,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
+import org.json.JSONException;
 
 /**
  * Serves picked comic files to the page, so a comic is read straight from where it is on the
@@ -32,6 +34,8 @@ import java.util.zip.InflaterInputStream;
  *   /_zoomies_/entry?u=URI&offset=O&size=N&method=M&type=T
  *       a zip entry's contents: its local header at O says where its N bytes of data start;
  *       M = 0 (stored) or 8 (deflated, inflated here); T = its MIME type
+ *   /_zoomies_/rar-list?u=URI            a .cbr's files, as JSON (ComicRar.list)
+ *   /_zoomies_/rar-entry?u=URI&i=I&type=T  file I of that list, unpacked (ComicRar.entry)
  *
  * Only files the app was given access to are served: picked this session, kept with lasting
  * access, or in the app's own files folder.
@@ -72,10 +76,18 @@ final class ComicFileServer {
                     return bytes(context, uri, url);
                 case "entry":
                     return entry(context, uri, url);
+                case "rar-list":
+                    return ok("application/json", new ByteArrayInputStream(ComicRar.list(context, uri).toString().getBytes("UTF-8")));
+                case "rar-entry": {
+                    String type = url.getQueryParameter("type");
+                    byte[] page = ComicRar.entry(context, uri, (int) longParam(url, "i", -1));
+                    return ok(type != null ? type : "application/octet-stream", new ByteArrayInputStream(page));
+                }
                 default:
                     return failure(404, "Not Found");
             }
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RarException | JSONException | RuntimeException e) {
+            // A RAR5, damaged or unreadable file: the page falls back to unpacking it itself
             return failure(404, "Not Found");
         }
     }

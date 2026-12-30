@@ -9,7 +9,9 @@
 //   plugin (android/app/src/main/java/com/zoomies/reader/), which keeps lasting access to it,
 //   so a bookmark reopens its comic directly, even after a restart. A .cbz is read a range at a
 //   time through the app's own server (ComicFileServer, /_zoomies_/...), and its pages are that
-//   server's URLs, each read from the file when it's shown: nothing is loaded into memory.
+//   server's URLs, each read from the file when it's shown: nothing is loaded into memory. A
+//   .cbr (RAR4, not solid) is read the same way, the server unpacking one page at a time
+//   (ComicRar); other RARs are unpacked here, all at once, like in a browser.
 import { zipEntries, zipEntryBlob } from './zip.js';
 
 export const available = true;
@@ -114,33 +116,24 @@ let loaded = null; // { filePath, pages } of the comic open now
 export async function openComicFile(onStart) {
   if (isNativeApp) {
     const file = await pickDocument();
-    if (!file) return null;
-    onStart();
-    return loadDocument(file);
+    return file && loadDocument(file, onStart);
   }
   const file = await pickFile();
-  if (!file) return null;
-  onStart();
-  return loadFile(file);
+  return file && loadFile(file, onStart);
 }
 
 export async function openComic(filePath, onStart) {
   if (loaded?.filePath === filePath) return loaded;
   if (isNativeApp) {
     if (isFileUri(filePath)) {
-      onStart();
       // Rejects when the file was moved or deleted, or the access was taken away
-      return loadDocument(await comicFiles('describe', { uri: filePath }));
+      return loadDocument(await comicFiles('describe', { uri: filePath }), onStart);
     }
     const file = await pickDocument(); // a bookmark from before the app kept files: once more
-    if (!file) return null;
-    onStart();
-    return loadDocument(file);
+    return file && loadDocument(file, onStart);
   }
   const file = picked.get(filePath) ?? await pickFile();
-  if (!file) return null;
-  onStart();
-  return loadFile(file);
+  return file && loadFile(file, onStart);
 }
 
 function setLoaded(filePath, pages) {
@@ -149,6 +142,40 @@ function setLoaded(filePath, pages) {
   loaded?.pages.forEach(url => url.startsWith('blob:') && URL.revokeObjectURL(url));
   loaded = { filePath, pages: pages.map(page => page.url) };
   return loaded;
+}
+
+// A .cbr unpacked here goes into memory all at once: the file and then every page, so about
+// twice its size (measured on a phone: a 171 MB .cbr added ~290 MB). Above BIG_RAR that can take
+// a minute, and if the phone runs out of memory, Android closes the app, so the user is asked
+// first. That's a browser, or in the Android app a RAR its server can't read a page at a time
+// (RAR5, solid, encrypted). A .cbz has no such limit; the desktop app unpacks to disk.
+const BIG_RAR = 2 ** 30;
+const sizeText = (bytes) => (bytes >= 2 ** 30 ? `${(bytes / 2 ** 30).toFixed(1)} GB` : `${Math.round(bytes / 2 ** 20)} MB`);
+
+function confirmBigRar(size) {
+  if (!(size > BIG_RAR)) return true;
+  // The Android app reads most .cbr files a page at a time: this one is the exception
+  const why = isNativeApp
+    ? `This .cbr is ${sizeText(size)} and can't be read a page at a time (it may be a newer RAR5 or a "solid" archive), so it has to be unpacked into memory all at once.`
+    : `This .cbr is ${sizeText(size)}. A .cbr has to be unpacked into memory all at once.`;
+  return window.confirm(
+    `${why} It can take a minute or more to open, and if the phone runs out of memory, Zoomies will close.\n\n` +
+    'The same comic as a .cbz would open straight away.\n\nOpen it anyway?'
+  );
+}
+
+// Unpacks a .cbr from read() (its bytes); running out of memory gets a message that says so
+async function rarPagesOf(read, size) {
+  try {
+    return await rarPages(await read());
+  } catch (error) {
+    const outOfMemory = error instanceof RangeError || /memory|alloc|\bOOM\b/i.test(String(error?.message ?? error));
+    if (!outOfMemory) throw error;
+    throw Object.assign(new Error(`Out of memory unpacking a .cbr: ${error?.message ?? error}`), {
+      userMessage: `There isn't enough memory to open this .cbr (${sizeText(size)}): a .cbr is unpacked into memory all at once. ` +
+        'Close other apps and try again, or use the same comic as a .cbz, which opens a page at a time.',
+    });
+  }
 }
 
 // Go by the file's signature: some .cbr files are zips and some .cbz files are RARs
@@ -174,13 +201,14 @@ function pickFile() {
   });
 }
 
-async function loadFile(file) {
+async function loadFile(file, onStart) {
   const filePath = comicId(file);
   if (loaded?.filePath === filePath) return loaded;
+  const rar = isRar(await file.slice(0, 7).arrayBuffer());
+  if (rar && !confirmBigRar(file.size)) return null;
+  onStart();
   comicNames.set(filePath, withoutExtension(file.name));
-  const pages = isRar(await file.slice(0, 7).arrayBuffer())
-    ? await rarPages(await file.arrayBuffer())
-    : await zipFilePages(file);
+  const pages = rar ? await rarPagesOf(() => file.arrayBuffer(), file.size) : await zipFilePages(file);
   picked.set(filePath, file);
   return setLoaded(filePath, pages);
 }
@@ -219,15 +247,23 @@ async function documentBytes(uri, start, end) {
   return response.arrayBuffer();
 }
 
-async function loadDocument({ uri, name, size }) {
+async function loadDocument({ uri, name, size }, onStart) {
   if (loaded?.filePath === uri) return loaded;
+  const rar = isRar(await documentBytes(uri, 0, 7));
+  const rarEntries = rar ? await rarEntriesOf(uri) : null; // null: unpack it here instead
+  if (rar && !rarEntries && !confirmBigRar(size)) return null;
+  onStart();
   comicNames.set(uri, withoutExtension(name));
   readable.set(uri, true);
   adoptOldBookmark({ uri, name, size });
 
   let pages;
-  if (isRar(await documentBytes(uri, 0, 7))) {
-    pages = await rarPages(await documentBytes(uri));
+  if (rarEntries) {
+    pages = rarEntries
+      .filter(e => isPage(e.name))
+      .map(e => ({ name: e.name, url: serverUrl('rar-entry', { u: uri, i: e.i, type: mimeOf(e.name) }) }));
+  } else if (rar) {
+    pages = await rarPagesOf(() => documentBytes(uri), size);
   } else {
     const archive = { size, read: (start, end) => documentBytes(uri, start, end) };
     pages = (await zipEntries(archive))
@@ -238,6 +274,19 @@ async function loadDocument({ uri, name, size }) {
       }));
   }
   return setLoaded(uri, pages);
+}
+
+// A .cbr's files ({ i, name, size }), if the app's server can unpack them one at a time (RAR4,
+// not solid, not encrypted); otherwise null
+async function rarEntriesOf(uri) {
+  try {
+    const response = await fetch(serverUrl('rar-list', { u: uri }));
+    if (!response.ok) return null;
+    const { solid, encrypted, entries } = await response.json();
+    return solid || encrypted ? null : entries;
+  } catch {
+    return null;
+  }
 }
 
 // --- Both ---
