@@ -13,7 +13,9 @@ android {
     defaultConfig {
         applicationId "com.zoomies.reader"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        // Bump with every build whose launcher icon or name changes: the HyperOS home screen
+        // keeps showing its cached icon for a reinstall with the same versionCode
+        versionCode 2
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

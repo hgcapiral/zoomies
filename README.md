@@ -31,7 +31,13 @@ This starts Vite on port 5173 and then the Electron window. There's no packaged 
 
 The same app runs on Android, wrapped with [Capacitor](https://capacitorjs.com) (the `android/`
 folder). On the phone, comics are opened with the system file picker and read straight from the
-file; bookmarks remember your page. After a restart, a bookmark asks for its file again.
+file a page at a time, .cbz and .cbr alike, so even big volumes open instantly. Zoomies keeps
+access to the files you open, so Recently Read reopens them directly, even after a restart.
+
+Touch controls are the same in every view: tap the right or left side to step through panels or
+bubbles (or turn the page), tap the middle for the menu bar, and swipe to turn the page. Holding
+brings up a magnifier: in Lens view it stays on and follows your swipes like a cursor (Lens Speed
+in the settings) until you hold again; in Bubble View, holding a bubble jumps to it.
 
 You need [Android Studio](https://developer.android.com/studio) (its setup installs the Android SDK
 and Java), and a phone with USB debugging turned on (Settings → About phone → tap Build number
