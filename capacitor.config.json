@@ -1,0 +1,13 @@
+{
+  "appId": "com.zoomies.reader",
+  "appName": "Zoomies",
+  "webDir": "dist",
+  "backgroundColor": "#000000",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}

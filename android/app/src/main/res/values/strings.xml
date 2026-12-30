@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Zoomies</string>
+    <string name="title_activity_main">Zoomies</string>
+    <string name="package_name">com.zoomies.reader</string>
+    <string name="custom_url_scheme">com.zoomies.reader</string>
+</resources>

@@ -1,7 +1,7 @@
 # Zoomies
 
-A desktop reader for comics and manga (`.cbz`, `.cbr`) that zooms in on what you're reading: a
-magnifying lens, one panel at a time, or one speech bubble at a time.
+A reader for comics and manga (`.cbz`, `.cbr`) on Windows and Android that zooms in on what you're
+reading: a magnifying lens, one panel at a time, or one speech bubble at a time.
 
 ## Features
 
@@ -25,7 +25,25 @@ npm install
 npm run dev
 ```
 
-This starts Vite on port 5173 and then the Electron window. There's no packaged build yet.
+This starts Vite on port 5173 and then the Electron window. There's no packaged desktop build yet.
+
+## Android
+
+The same app runs on Android, wrapped with [Capacitor](https://capacitorjs.com) (the `android/`
+folder). On the phone, comics are opened with the system file picker and read straight from the
+file; bookmarks remember your page. After a restart, a bookmark asks for its file again.
+
+You need [Android Studio](https://developer.android.com/studio) (its setup installs the Android SDK
+and Java), and a phone with USB debugging turned on (Settings → About phone → tap Build number
+7 times, then Settings → Developer options → USB debugging).
+
+```sh
+npm run android:sync   # build the web app and copy it into android/
+npm run android:open   # open the project in Android Studio, then press Run with the phone plugged in
+```
+
+Run `npm run android:sync` again after changing anything in `src/`. `npm run android:run` builds and
+installs on a plugged-in phone without opening Android Studio.
 
 ## Detection models
 

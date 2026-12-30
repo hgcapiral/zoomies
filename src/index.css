@@ -40,6 +40,12 @@ body {
   }
 }
 
+/* Touch menu bar: slides up from the bottom of the page */
+@keyframes menu-rise {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
 /* Position readout: show briefly, then get out of the way */
 @keyframes hud-fade {
   0%, 70% { opacity: 1; }
