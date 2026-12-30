@@ -1,6 +1,8 @@
-// onnxruntime-web for the detection worker: CPU (WASM), one thread.
-// More threads would need cross-origin isolation, which the app doesn't set up; WebGPU lacks
-// kernels the bubble model needs (int8 ops) in onnxruntime-web 1.31.1.
+// onnxruntime-web for the detection workers: CPU (WASM), one thread each.
+// More threads need SharedArrayBuffer, so cross-origin isolation: the desktop app doesn't set it
+// up, and Android's WebView doesn't offer it (159: with COOP/COEP headers on every response the
+// page still isn't isolated). The Android app runs two workers instead (src/bubbles.js). WebGPU
+// lacks kernels the bubble model needs (int8 ops) in onnxruntime-web 1.31.1.
 import * as ort from 'onnxruntime-web/wasm';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import mjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';

@@ -3,6 +3,7 @@
 //
 // Both modules have the same exports:
 //   isDesktop
+//   detectionWorkers: how many detection workers run side by side (src/bubbles.js)
 //   getBookmarks() / saveBookmark({ filePath, lastPage, totalPages }) / removeBookmark(filePath)
 //     -> the bookmarks, most recently opened first: { filePath, name, lastPage, totalPages, missing? }
 //   openComicFile(onStart) / openComic(filePath, onStart) -> { filePath, pages: [url] }, or null

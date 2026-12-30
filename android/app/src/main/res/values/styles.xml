@@ -16,7 +16,10 @@
     </style>
 
 
+    <!-- While the app starts: its dark background, and on Android 12 and later the system's
+         launch screen with the launcher icon on it (Capacitor's white splash image is gone) -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="android:background">@color/zoomies_background</item>
+        <item name="windowSplashScreenBackground">@color/zoomies_background</item>
     </style>
 </resources>

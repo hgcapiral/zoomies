@@ -14,6 +14,7 @@ import { zipEntries, zipEntryBlob } from './zip.js';
 
 export const available = true;
 export const isDesktop = false;
+export const detectionWorkers = 2; // see src/bubbles.js
 
 const IMAGE = /\.(jpe?g|png|webp)$/i;
 const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };

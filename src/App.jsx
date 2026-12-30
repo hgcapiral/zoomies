@@ -200,7 +200,8 @@ export default function App() {
   const [detectedByPage, setDetectedByPage] = useState({}); // page URL -> { panels, bubbles }
   const [hoverBubble, setHoverBubble] = useState(-1); // bubble under the mouse in Bubble View
   const requestedPages = useRef(new Set());
-  const detecting = useRef(false); // a page is being detected (one at a time)
+  const detecting = useRef(0); // pages being detected now (up to platform.detectionWorkers)
+  const pagesDone = useRef(0); // pages of this comic (detection generation) detected so far
   const [detectionTick, setDetectionTick] = useState(0); // bumps when one finishes, to start the next
   const [detectionJustFinished, setDetectionJustFinished] = useState(false); // the last page was just done
   const finishedTimer = useRef(null);
@@ -294,6 +295,7 @@ export default function App() {
         const resumePage = saved ? Math.min(saved.lastPage, result.pages.length - 1) : 0;
         comicGeneration.current++;
         requestedPages.current = new Set();
+        pagesDone.current = 0;
         setDetectedByPage({});
         setStep(fullPageFirst ? null : 0);
         setPages(result.pages);
@@ -325,40 +327,46 @@ export default function App() {
     setBookmarks(await platform.removeBookmark(filePath));
   };
 
-  // Detect panels and bubbles for the whole comic in the background, one page at a time: the
-  // page on screen first, then the pages after it, then the ones before (nearest first). Each
-  // finished page (or page turn) picks the next, so a jump waits behind at most one page.
+  // Detect panels and bubbles for the whole comic in the background, a page per detection
+  // worker at a time (one on the desktop, two on Android): the page on screen first, then the
+  // pages after it, then the ones before (nearest first). Each finished page (or page turn)
+  // picks the next, so a jump waits behind at most one page per worker.
   useEffect(() => {
-    if (pages.length === 0 || detecting.current) return;
+    if (pages.length === 0) return;
     const order = [currentIndex];
     for (let i = currentIndex + 1; i < pages.length; i++) order.push(i);
     for (let i = currentIndex - 1; i >= 0; i--) order.push(i);
-    const next = order.find(i => !requestedPages.current.has(pages[i]));
-    if (next === undefined) return;
-
-    const url = pages[next];
-    const generation = comicGeneration.current;
-    requestedPages.current.add(url);
-    detecting.current = true;
-    // Manga mode sets the reading order; the panel detector is its own setting
-    detectPage(url, { rtl: mangaMode, style: panelStyle, current: next === currentIndex })
-      .catch((error) => {
-        console.error("Panel/bubble detection failed:", error);
-        return { panels: [], bubbles: [] };
-      })
-      .then((detected) => {
-        detecting.current = false;
-        if (comicGeneration.current === generation) {
-          setDetectedByPage(prev => ({ ...prev, [url]: detected }));
-          // The comic's last page: the reading screen's progress bar says so, then goes
-          if (requestedPages.current.size === pages.length) {
-            setDetectionJustFinished(true);
-            clearTimeout(finishedTimer.current);
-            finishedTimer.current = setTimeout(() => setDetectionJustFinished(false), DETECTION_DONE_MS);
+    const detect = (index) => {
+      const url = pages[index];
+      const generation = comicGeneration.current;
+      requestedPages.current.add(url);
+      detecting.current++;
+      // Manga mode sets the reading order; the panel detector is its own setting
+      detectPage(url, { rtl: mangaMode, style: panelStyle, current: index === currentIndex })
+        .catch((error) => {
+          console.error("Panel/bubble detection failed:", error);
+          return { panels: [], bubbles: [] };
+        })
+        .then((detected) => {
+          detecting.current--;
+          if (comicGeneration.current === generation) {
+            setDetectedByPage(prev => ({ ...prev, [url]: detected }));
+            // The comic's last page: the reading screen's progress bar says so, then goes
+            if (++pagesDone.current === pages.length) {
+              setDetectionJustFinished(true);
+              clearTimeout(finishedTimer.current);
+              finishedTimer.current = setTimeout(() => setDetectionJustFinished(false), DETECTION_DONE_MS);
+            }
           }
-        }
-        setDetectionTick(t => t + 1); // pick the next page, even if this one was for another comic
-      });
+          setDetectionTick(t => t + 1); // pick the next page, even if this one was for another comic
+        });
+    };
+
+    while (detecting.current < platform.detectionWorkers) {
+      const next = order.find(i => !requestedPages.current.has(pages[i]));
+      if (next === undefined) return;
+      detect(next);
+    }
   }, [mangaMode, panelStyle, pages, currentIndex, detectionTick]);
   useEffect(() => () => clearTimeout(finishedTimer.current), []);
 
@@ -431,6 +439,7 @@ export default function App() {
   const restartDetection = () => {
     comicGeneration.current++;
     requestedPages.current = new Set();
+    pagesDone.current = 0;
     setDetectedByPage({});
     setStep(fullPageFirst ? null : 0);
   };

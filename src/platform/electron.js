@@ -6,6 +6,7 @@ const node = window.require
 
 export const available = !!node;
 export const isDesktop = true;
+export const detectionWorkers = 1; // see src/bubbles.js
 
 export const getBookmarks = () => node.ipcRenderer.invoke('bookmarks-get');
 export const saveBookmark = (bookmark) => node.ipcRenderer.invoke('bookmarks-save', bookmark);
